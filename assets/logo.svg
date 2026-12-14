@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="logo-title logo-description">
+  <title id="logo-title">ERP 單據攔截小幫手</title>
+  <desc id="logo-description">深青綠底上的單據、攔截框與打勾的櫃位定位標記。</desc>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#0F766E"/>
+  <path d="M24 44V32a6 6 0 0 1 6-6h12m44 0h12a6 6 0 0 1 6 6v12M24 84v12a6 6 0 0 0 6 6h12"
+        fill="none" stroke="#83CDC3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48 29h22l17 17v40a7 7 0 0 1-7 7H48a7 7 0 0 1-7-7V36a7 7 0 0 1 7-7Z" fill="#F6FDFA"/>
+  <path d="M70 29v12a5 5 0 0 0 5 5h12Z" fill="#B0E4DA"/>
+  <path d="M52 54h24M52 65h18M52 76h10" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M105 81c0 12-12 23-18 28-6-5-18-16-18-28a18 18 0 1 1 36 0Z"
+        fill="#BFF0E5" stroke="#0F766E" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m81 81 4.5 4.5L93 77" fill="none" stroke="#104E49" stroke-width="3.5"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
