@@ -1,9 +1,9 @@
 # ERP 調出單 PDF 匯入與本機櫃位比對工具設計企劃書
 
-**版本**：PDF 匯入流程修訂版
+**適用版本**　v1.0.0
 
 - **工具名稱**　ERP 調出單櫃位比對工具｜ERP Transfer Order Shelf Matcher
-- **Repository name**：`erp-print-interceptor`
+- **Repository name**　[erp-transfer-shelf-matcher](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher)
 
 ## 1. 專案目標與架構定案
 
@@ -18,7 +18,7 @@
 1. 開啟工具，在「調出單 PDF」分頁按「選擇 PDF」，或將手上的調出單 PDF 直接拖進視窗。
 2. 有庫存快取時，工具直接解析 PDF、清洗條碼並比對櫃位。首次使用若尚無快取，先依 2.2 匯入庫存 CSV，工具接著處理原先選取的 PDF。
 3. 在「比對完成」區核對單號、店別、總項次與「無櫃位」筆數，再選擇「下載純淨 CSV」或「下載比對 Excel」。
-4. 檔案預設儲存在 Windows「下載」中的 `ErpPrintInterceptor` 資料夾。使用者可在「輸出設定」更改，儲存後也可直接開啟檔案或資料夾。
+4. 檔案預設儲存在 Windows「下載」下的工具專用資料夾。視窗底部會顯示實際輸出路徑，「輸出設定」可更改該路徑，匯出後可直接開啟檔案或資料夾。
 
 ### 2.2 首次載入庫存或更新櫃位
 
@@ -85,7 +85,7 @@
 
 ### 3.5 輸出設定
 
-- **輸出資料夾**　預設為 Windows「下載」中的 `ErpPrintInterceptor` 資料夾。可輸入完整本機路徑，或以「瀏覽」選資料夾。
+- **輸出資料夾**　顯示目前的完整輸出路徑。可直接輸入本機路徑，或按「瀏覽」選資料夾。
 - **常用範本**　資料夾圖示按鈕會載入完整範本。標準單據為 `調出單_{單號}`，門市對帳用為 `{調入店別}_{調出日期}_{單號}`，含匯出時間戳為 `調出單_{單號}_{匯出日期}_{匯出時間}`。
 - **編輯範本**　固定文字可直接輸入，欄位標籤可拖曳與移除。可用「插入欄位」、`/` 或 `{` 選欄位，並套用底線、連字號或空白。程式依格式加上副檔名。可另存自訂範本，之後載入或刪除。
 - **即時預覽**　以目前單據或範例單據顯示 CSV、Excel 檔名、檔名長度與重名處理。範本含店別欄位時，另顯示店別空白的結果並移除多餘分隔符。不合法字元以底線調整，預估長度超過 200 字元時顯示提示，超過所選重名策略的長度上限時須縮短範本。
@@ -252,12 +252,12 @@ flowchart LR
 
 ### 6.2 交付物
 
-1. C# 本機桌面工具原始碼及免安裝封裝。v1.0.0 的發行用 ZIP 存放於 `releases/`，供 GitHub Releases 使用。
+1. C# 本機桌面工具原始碼及免安裝封裝。發行用 ZIP 在本機存放於 `releases/`，使用者可從新版儲存庫下載。[GitHub Releases v1.0.0](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher/releases/tag/v1.0.0)
 
-   | 架構 | 封裝檔 |
+   | 架構 | 直接下載 ZIP |
    | --- | --- |
-   | 64 位元 | `erp-transfer-shelf-matcher-v1.0.0-win-x64.zip` |
-   | 32 位元 | `erp-transfer-shelf-matcher-v1.0.0-win-x86.zip` |
+   | 64 位元 | [erp-transfer-shelf-matcher-v1.0.0-win-x64.zip](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher/releases/download/v1.0.0/erp-transfer-shelf-matcher-v1.0.0-win-x64.zip) |
+   | 32 位元 | [erp-transfer-shelf-matcher-v1.0.0-win-x86.zip](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher/releases/download/v1.0.0/erp-transfer-shelf-matcher-v1.0.0-win-x86.zip) |
 
    每個 ZIP 包含與封裝檔同名的 `.exe` 和 `THIRD-PARTY-NOTICES.txt`。
 

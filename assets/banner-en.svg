@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="banner-title banner-description">
+  <title id="banner-title">ERP Transfer Order Shelf Matcher</title>
+  <desc id="banner-description">Three-step workflow: select an ITR82A transfer order PDF, match barcodes to shelf locations, then export to CSV or Excel.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B5A53"/>
+      <stop offset="0.55" stop-color="#0F766E"/>
+      <stop offset="1" stop-color="#14907F"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#F6FDFA" fill-opacity="0.08"/>
+    </pattern>
+    <clipPath id="frame">
+      <rect width="1200" height="400" rx="28"/>
+    </clipPath>
+    <g id="barcode" fill="#10564E">
+      <rect x="0" width="2" height="12"/>
+      <rect x="4" width="1.5" height="12"/>
+      <rect x="7.5" width="3" height="12"/>
+      <rect x="12.5" width="1.5" height="12"/>
+      <rect x="16" width="2" height="12"/>
+      <rect x="20" width="3" height="12"/>
+      <rect x="25" width="1.5" height="12"/>
+      <rect x="28.5" width="2" height="12"/>
+      <rect x="32.5" width="1.5" height="12"/>
+      <rect x="36" width="2.5" height="12"/>
+    </g>
+    <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M1 1l7 4-7 4" fill="none" stroke="#A5DED4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="400" fill="url(#bg)"/>
+    <rect width="1200" height="400" fill="url(#dots)"/>
+    <circle cx="1130" cy="-30" r="190" fill="#F6FDFA" fill-opacity="0.05"/>
+    <circle cx="40" cy="430" r="170" fill="#F6FDFA" fill-opacity="0.04"/>
+  </g>
+
+  <!-- 1. PDF transfer order -->
+  <g>
+    <path d="M168 70h102l30 30v182a10 10 0 0 1-10 10H168a10 10 0 0 1-10-10V80a10 10 0 0 1 10-10Z" fill="#F6FDFA"/>
+    <path d="M270 70v20a10 10 0 0 0 10 10h20Z" fill="#A5DED4"/>
+    <rect x="174" y="88" width="44" height="20" rx="5" fill="#0F766E"/>
+    <text x="196" y="102.5" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#F6FDFA">PDF</text>
+    <text x="174" y="132" font-family="Consolas, 'Cascadia Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#10564E">ITR82A</text>
+    <rect x="166" y="174" width="126" height="24" rx="5" fill="#FBBF24" fill-opacity="0.35"/>
+    <g>
+      <use xlink:href="#barcode" x="174" y="152"/>
+      <rect x="224" y="155" width="60" height="6" rx="3" fill="#CDE9E3"/>
+      <use xlink:href="#barcode" x="174" y="180"/>
+      <rect x="224" y="183" width="52" height="6" rx="3" fill="#CDE9E3"/>
+      <use xlink:href="#barcode" x="174" y="208"/>
+      <rect x="224" y="211" width="60" height="6" rx="3" fill="#CDE9E3"/>
+      <use xlink:href="#barcode" x="174" y="236"/>
+      <rect x="224" y="239" width="44" height="6" rx="3" fill="#CDE9E3"/>
+      <use xlink:href="#barcode" x="174" y="264"/>
+      <rect x="224" y="267" width="56" height="6" rx="3" fill="#CDE9E3"/>
+    </g>
+  </g>
+
+  <path d="M330 186H430" fill="none" stroke="#A5DED4" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0.1 12" marker-end="url(#arrow)"/>
+
+  <!-- 2. Shelf lookup -->
+  <g>
+    <g fill="#F6FDFA">
+      <rect x="524" y="112" width="40" height="44" rx="5"/>
+      <rect x="636" y="106" width="38" height="50" rx="5"/>
+      <rect x="524" y="183" width="54" height="38" rx="5"/>
+      <rect x="588" y="175" width="36" height="46" rx="5"/>
+      <rect x="634" y="187" width="42" height="34" rx="5"/>
+      <rect x="524" y="244" width="36" height="42" rx="5"/>
+      <rect x="570" y="250" width="50" height="36" rx="5"/>
+      <rect x="630" y="240" width="46" height="46" rx="5"/>
+    </g>
+    <rect x="574" y="116" width="52" height="40" rx="5" fill="#FBBF24"/>
+    <path d="M590 128h20M590 136h14" stroke="#10564E" stroke-width="3" stroke-linecap="round"/>
+    <path d="M510 84v208M690 84v208M510 160h180M510 225h180M510 290h180" fill="none" stroke="#A5DED4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="556" y="34" width="88" height="32" rx="16" fill="#FBBF24"/>
+    <path d="M592 66l8 9 8-9Z" fill="#FBBF24"/>
+    <text x="600" y="56" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace" font-size="17" font-weight="700" fill="#10564E">C34-2</text>
+    <path d="M600 80v26" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.1 7"/>
+  </g>
+
+  <path d="M770 186H870" fill="none" stroke="#A5DED4" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0.1 12" marker-end="url(#arrow)"/>
+
+  <!-- 3. CSV and Excel export -->
+  <g>
+    <rect x="920" y="70" width="150" height="196" rx="10" fill="#CDE9E3"/>
+    <text x="1056" y="96" text-anchor="end" font-family="Consolas, 'Cascadia Mono', Menlo, monospace" font-size="13" font-weight="700" fill="#10564E">CSV</text>
+    <g fill="#10564E" fill-opacity="0.35">
+      <rect x="1034" y="112" width="22" height="5" rx="2.5"/>
+      <rect x="1034" y="128" width="22" height="5" rx="2.5"/>
+      <rect x="1034" y="144" width="22" height="5" rx="2.5"/>
+    </g>
+
+    <rect x="878" y="98" width="150" height="194" rx="10" fill="#F6FDFA"/>
+    <rect x="892" y="112" width="48" height="20" rx="5" fill="#0F766E"/>
+    <text x="916" y="126.5" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace" font-size="12" font-weight="700" fill="#F6FDFA">XLSX</text>
+    <rect x="892" y="144" width="122" height="20" fill="#0F766E"/>
+    <rect x="984" y="144" width="30" height="20" fill="#F59E0B"/>
+    <rect x="984" y="164" width="30" height="110" fill="#FBBF24" fill-opacity="0.45"/>
+    <g fill="none" stroke="#A5DED4" stroke-width="1.5">
+      <rect x="892" y="144" width="122" height="130"/>
+      <path d="M892 186h122M892 208h122M892 230h122M892 252h122"/>
+      <path d="M910 144v130M962 144v130M984 144v130"/>
+    </g>
+    <g fill="#10564E" fill-opacity="0.55">
+      <rect x="915" y="173" width="40" height="4" rx="2"/>
+      <rect x="915" y="195" width="34" height="4" rx="2"/>
+      <rect x="915" y="217" width="40" height="4" rx="2"/>
+      <rect x="915" y="239" width="30" height="4" rx="2"/>
+      <rect x="915" y="261" width="38" height="4" rx="2"/>
+    </g>
+    <g fill="#10564E">
+      <rect x="989" y="173" width="20" height="4" rx="2"/>
+      <rect x="989" y="195" width="16" height="4" rx="2"/>
+      <rect x="989" y="217" width="20" height="4" rx="2"/>
+      <rect x="989" y="239" width="18" height="4" rx="2"/>
+      <rect x="989" y="261" width="20" height="4" rx="2"/>
+    </g>
+  </g>
+
+  <!-- Step labels -->
+  <g font-family="'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', 'Segoe UI', sans-serif" text-anchor="middle">
+    <g fill="#F6FDFA">
+      <circle cx="229" cy="326" r="14"/>
+      <circle cx="600" cy="326" r="14"/>
+      <circle cx="953" cy="326" r="14"/>
+    </g>
+    <g font-size="16" font-weight="700" fill="#0F766E">
+      <text x="229" y="331.5">1</text>
+      <text x="600" y="331.5">2</text>
+      <text x="953" y="331.5">3</text>
+    </g>
+    <g font-size="22" font-weight="700" fill="#F6FDFA">
+      <text x="229" y="372">Select the PDF</text>
+      <text x="600" y="372">Match shelf locations</text>
+      <text x="953" y="372">Export CSV / Excel</text>
+    </g>
+  </g>
+</svg>

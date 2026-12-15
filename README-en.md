@@ -17,6 +17,8 @@ Import an ERP `ITR82A` transfer order PDF, look up shelf locations from a local 
 
 [繁體中文](./README.md) | **English**
 
+<img src="assets/banner-en.svg" alt="Three-step workflow: select the PDF, match shelf locations, export CSV or Excel" width="100%">
+
 </div>
 
 ## Overview
@@ -30,6 +32,7 @@ The app parses line items from the PDF by text coordinates, normalizes barcodes,
 - **Direct PDF import** — Open or drag in an ERP `ITR82A` transfer order that has a text layer. If no inventory cache exists yet, the selected PDF is held and processed automatically once an inventory CSV is imported.
 - **Coordinate-based PDF parsing** — Uses `PdfPig` to read glyph positions, groups them into rows by baseline, splits columns using the header's X positions, and stops at the signature (「簽收」) line. It does not rely on plain-text extraction order.
 - **Inventory CSV column mapping** — Locates the `barcode` and `loc` columns from a zero-based header row index. When column names differ or the file has no header, you can specify columns by letter (e.g. `F`, `C`, `AA`).
+- **Clear inventory cache** — Use **Clear Cache** (「清除快取」) on the Inventory tab, then import the latest inventory CSV.
 - **Lossless barcode matching**
 
   | Rule | Example |
@@ -65,12 +68,12 @@ flowchart LR
 
 ### Portable packages
 
-Choose the ZIP for your Windows architecture from the local `releases/` folder.
+Download the portable v1.0.0 ZIP for your Windows architecture. [GitHub Releases v1.0.0](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher/releases/tag/v1.0.0)
 
-| Platform | Version 1.0.0 package |
+| Platform | Direct ZIP download |
 | --- | --- |
-| Windows 10/11, 64-bit Intel or AMD | `releases/erp-transfer-shelf-matcher-v1.0.0-win-x64.zip` |
-| Windows 10, 32-bit | `releases/erp-transfer-shelf-matcher-v1.0.0-win-x86.zip` |
+| Windows 10/11, 64-bit Intel or AMD | [erp-transfer-shelf-matcher-v1.0.0-win-x64.zip](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher/releases/download/v1.0.0/erp-transfer-shelf-matcher-v1.0.0-win-x64.zip) |
+| Windows 10, 32-bit | [erp-transfer-shelf-matcher-v1.0.0-win-x86.zip](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher/releases/download/v1.0.0/erp-transfer-shelf-matcher-v1.0.0-win-x86.zip) |
 
 Extract the ZIP and run the `.exe` with the same name as the archive. Each package includes the .NET runtime and `THIRD-PARTY-NOTICES.txt`. To begin, open the **Transfer Order PDF** (「調出單 PDF」) tab and select or drop a PDF. If a file operation is in progress when you close the window, the app finishes that operation before exiting.
 
@@ -79,7 +82,7 @@ Extract the ZIP and run the `.exe` with the same name as the archive. Each packa
 Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and run the following from the repository root. The first build restores the NuGet packages.
 
 ```powershell
-dotnet publish .\src\ErpPrintInterceptor\ErpPrintInterceptor.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\artifacts\publish\win-x64
+dotnet publish .\src\ErpTransferShelfMatcher\ErpPrintInterceptor.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\artifacts\publish\win-x64
 ```
 
 For the 32-bit build, set the RID to `win-x86` and the output folder to `.\artifacts\publish\win-x86`. To prepare a GitHub Releases asset, name the executable using the product name, version, and architecture, then zip it with `THIRD-PARTY-NOTICES.txt` in `releases/`.
@@ -106,7 +109,7 @@ For a step-by-step guide with screenshots, manual column mapping, and output set
 
 | Item | Location |
 | --- | --- |
-| Exports (default) | `ErpPrintInterceptor` under your Windows Downloads folder |
+| Exports | The output folder shown at the bottom of the window. The default location is under Windows Downloads. |
 | Output settings | `%LOCALAPPDATA%\ErpPrintInterceptor\settings.json` |
 | Inventory cache | `%LOCALAPPDATA%\ErpPrintInterceptor\inventory.json` |
 | History | `%LOCALAPPDATA%\ErpPrintInterceptor\History\yyyy-MM-dd\` |
@@ -151,15 +154,16 @@ See [Section 7 of the design spec](./docs/ERP%20調出單%20PDF%20匯入與本�
 ## Project structure
 
 ```text
-erp-print-interceptor/
+erp-transfer-shelf-matcher/
 ├── assets/
+│   ├── banner.svg / banner-en.svg   # README banners (zh / en)
 │   ├── logo.ico
 │   └── logo.svg
 ├── docs/
 │   ├── ERP 調出單 PDF 匯入與本機櫃位比對工具設計企劃書.md   # Design spec
 │   ├── 同事操作懶人包.md                                   # Staff quick-start guide
 │   └── screenshots/                 # Screenshots for the guide
-├── src/ErpPrintInterceptor/
+├── src/ErpTransferShelfMatcher/
 │   ├── App.xaml(.cs)                # Entry point, single instance, accent color
 │   ├── MainWindow.xaml(.cs)         # Main window: PDF, inventory, output settings, history
 │   ├── TransferResultView.xaml(.cs) # Match result and download buttons

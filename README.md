@@ -17,6 +17,8 @@
 
 **繁體中文** | [English](./README-en.md)
 
+<img src="assets/banner.svg" alt="三步驟流程：選取調出單 PDF、條碼比對櫃位、匯出 CSV 或 Excel" width="100%">
+
 </div>
 
 ## 專案簡介
@@ -30,6 +32,7 @@
 - **直接匯入 PDF**：選取或拖曳具文字層的 ERP `ITR82A` 調出單。尚無庫存快取時會保留已選的 PDF，等庫存 CSV 匯入後自動接續比對。
 - **座標式 PDF 解析**：以 `PdfPig` 讀取字元座標，依基線分列、依表頭 X 座標切欄，遇「簽收」即停止，不依賴純文字抽取順序。
 - **庫存 CSV 欄位對應**：依從 `0` 起算的標題列索引自動找出 `barcode` 與 `loc` 欄。欄名不同或沒有標題列時，可手動指定欄位字母（例如 `F`、`C`、`AA`）。
+- **清除庫存快取**　可在「庫存總表」的「本機庫存快取」卡片清除快取，再重新匯入最新庫存 CSV。
 - **防失真條碼比對**：
 
   | 規則 | 範例 |
@@ -65,12 +68,12 @@ flowchart LR
 
 ### 免安裝版
 
-發行用 ZIP 放在本機的 `releases/`，選用符合電腦架構的版本。
+依電腦架構下載 v1.0.0 免安裝版。[GitHub Releases v1.0.0](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher/releases/tag/v1.0.0)
 
-| 環境 | 版本 1.0.0 封裝檔 |
+| 環境 | 直接下載 ZIP |
 | --- | --- |
-| Windows 10／11，Intel 或 AMD 64 位元 | `releases/erp-transfer-shelf-matcher-v1.0.0-win-x64.zip` |
-| Windows 10，32 位元 | `releases/erp-transfer-shelf-matcher-v1.0.0-win-x86.zip` |
+| Windows 10／11，Intel 或 AMD 64 位元 | [erp-transfer-shelf-matcher-v1.0.0-win-x64.zip](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher/releases/download/v1.0.0/erp-transfer-shelf-matcher-v1.0.0-win-x64.zip) |
+| Windows 10，32 位元 | [erp-transfer-shelf-matcher-v1.0.0-win-x86.zip](https://github.com/bruce-yang-422/erp-transfer-shelf-matcher/releases/download/v1.0.0/erp-transfer-shelf-matcher-v1.0.0-win-x86.zip) |
 
 解壓後，執行與 ZIP 同名的 `.exe`。包內已包含 .NET 執行階段與第三方授權聲明 `THIRD-PARTY-NOTICES.txt`。開啟後，在「調出單 PDF」分頁選取或拖曳 PDF 即可開始。按視窗右上角的 X 結束程式，若有檔案作業進行中，會等作業完成再關閉。
 
@@ -79,7 +82,7 @@ flowchart LR
 建置前請安裝 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。在專案根目錄執行下列指令，首次建置會自動還原 NuGet 套件。
 
 ```powershell
-dotnet publish .\src\ErpPrintInterceptor\ErpPrintInterceptor.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\artifacts\publish\win-x64
+dotnet publish .\src\ErpTransferShelfMatcher\ErpPrintInterceptor.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\artifacts\publish\win-x64
 ```
 
 建置 32 位元版時，將 RID 改為 `win-x86`，將輸出路徑改為 `.\artifacts\publish\win-x86`。製作 GitHub Releases 附件時，將執行檔依產品名稱、版本與架構命名，連同 `THIRD-PARTY-NOTICES.txt` 打包成 ZIP 放到 `releases/`。
@@ -104,7 +107,7 @@ dotnet publish .\src\ErpPrintInterceptor\ErpPrintInterceptor.csproj -c Release -
 
 | 項目 | 路徑 |
 | --- | --- |
-| 匯出檔（預設） | Windows「下載」資料夾下的 `ErpPrintInterceptor` |
+| 匯出檔 | 視窗底部顯示的「輸出資料夾」，預設位於 Windows「下載」下 |
 | 輸出設定 | `%LOCALAPPDATA%\ErpPrintInterceptor\settings.json` |
 | 庫存快取 | `%LOCALAPPDATA%\ErpPrintInterceptor\inventory.json` |
 | 處理紀錄 | `%LOCALAPPDATA%\ErpPrintInterceptor\History\yyyy-MM-dd\` |
@@ -149,15 +152,16 @@ dotnet publish .\src\ErpPrintInterceptor\ErpPrintInterceptor.csproj -c Release -
 ## 專案結構
 
 ```text
-erp-print-interceptor/
+erp-transfer-shelf-matcher/
 ├── assets/
+│   ├── banner.svg / banner-en.svg   # README Banner（中／英）
 │   ├── logo.ico
 │   └── logo.svg
 ├── docs/
 │   ├── ERP 調出單 PDF 匯入與本機櫃位比對工具設計企劃書.md
 │   ├── 同事操作懶人包.md
 │   └── screenshots/                 # 操作懶人包圖解
-├── src/ErpPrintInterceptor/
+├── src/ErpTransferShelfMatcher/
 │   ├── App.xaml(.cs)                # 進入點、單一執行個體、主題色
 │   ├── MainWindow.xaml(.cs)         # 主視窗：PDF、庫存總表、輸出設定、處理紀錄
 │   ├── TransferResultView.xaml(.cs) # 比對結果與下載按鈕
