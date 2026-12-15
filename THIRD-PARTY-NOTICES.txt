@@ -1,4 +1,4 @@
-ERP Print Interceptor — Third-party notices
+ERP Transfer Order Shelf Matcher — Third-party notices
 
 The Windows release includes the components listed below. Their license and
 attribution texts follow.

@@ -2,7 +2,8 @@
 **/obj/
 .vs/
 artifacts/
-/dist/*
-!/dist/.gitkeep
+/dist/
+/releases/*
+!/releases/.gitkeep
 /*.csv
 /*.pdf

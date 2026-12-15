@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <AssemblyTitle>ERP 單據攔截小幫手</AssemblyTitle>
-    <Product>ERP Print Interceptor</Product>
+    <AssemblyTitle>ERP 調出單櫃位比對工具</AssemblyTitle>
+    <Product>ERP Transfer Order Shelf Matcher</Product>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
