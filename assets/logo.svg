@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="logo-title logo-description">
-  <title id="logo-title">ERP 單據攔截小幫手</title>
+  <title id="logo-title">ERP 調出單櫃位比對工具</title>
   <desc id="logo-description">ERP 字樣下方，帶條碼的 PDF 調出單透過箭頭連到雙層倉庫貨架。</desc>
   <rect x="4" y="4" width="120" height="120" rx="28" fill="#0F766E"/>
   <g fill="none" stroke="#F6FDFA" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">

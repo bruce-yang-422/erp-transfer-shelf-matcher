@@ -24,6 +24,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private readonly ObservableCollection<FileNamePreset> myPresets = [PickMyPreset];
     private AppSettings settings;
     private InventorySnapshot? inventory;
+    private bool inventoryReadFailed;
     private InventoryCsv? pendingCsv;
     private string? pendingPdf;
     private TransferOrder? previewOrder;
@@ -35,6 +36,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     private bool closeAfterWork;
 
     private bool IsBusy => importBusy || comparingPdf || PdfResult.IsExporting;
+    private bool CanClearInventory => !IsBusy && !closeAfterWork && (inventory is not null || inventoryReadFailed);
 
     internal MainWindow(LocalStore store)
     {
@@ -75,6 +77,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
         catch (Exception error) when (IsLocalDataError(error))
         {
+            inventoryReadFailed = true;
             ImportStatus.Text = "讀不到本機庫存快取，請重新匯入庫存 CSV。";
         }
         OutputFolderBox.Text = settings.OutputFolder;
@@ -244,6 +247,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         var canSelect = !IsBusy && !closeAfterWork;
         ChoosePdfButton.IsEnabled = canSelect;
+        ClearCacheButton.IsEnabled = CanClearInventory;
         ReexportButton.IsEnabled = canSelect && HistoryGrid.SelectedItem is ProcessedTransfer;
         FooterStatus.Text = closeAfterWork
             ? "正在完成檔案作業，完成後會自動關閉。"
@@ -415,7 +419,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             }
 
             inventory = imported;
+            inventoryReadFailed = false;
             UpdateCache();
+            CacheActionStatus.Visibility = Visibility.Collapsed;
             ImportStatus.Text = $"已匯入 {imported.RowCount:N0} 筆庫存資料。";
         }
         catch (Exception error) when (IsLocalDataError(error))
@@ -445,11 +451,63 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         UpdatePdfActions();
     }
 
+    private async void OnClearCache(object sender, RoutedEventArgs args)
+    {
+        if (!CanClearInventory)
+            return;
+
+        var choice = MessageBox.Show(this,
+            "確定要清除本機庫存快取？清除後需重新匯入庫存 CSV，才能比對新的調出單。",
+            "清除庫存快取", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (choice != MessageBoxResult.Yes)
+            return;
+
+        SetImportBusy(true);
+        MainTabs.IsEnabled = false;
+        CacheActionStatus.Visibility = Visibility.Collapsed;
+        try
+        {
+            await Task.Run(store.ClearInventory);
+            inventory = null;
+            inventoryReadFailed = false;
+            UpdateCache();
+            ImportStatus.Text = "";
+            ShowCacheActionStatus("已清除快取。");
+        }
+        catch (Exception error) when (IsLocalDataError(error))
+        {
+            ShowCacheActionStatus("無法清除快取。請確認本機庫存快取檔可刪除後再試。", warning: true);
+        }
+        finally
+        {
+            SetImportBusy(false);
+            MainTabs.IsEnabled = !closeAfterWork;
+            UpdatePreview();
+            FinishFileOperation();
+        }
+    }
+
+    private void ShowCacheActionStatus(string message, bool warning = false)
+    {
+        CacheActionStatus.Text = message;
+        CacheActionStatus.Foreground = (Brush)FindResource(warning ? "WarningBrush" : "AccentBrush");
+        CacheActionStatus.Visibility = Visibility.Visible;
+    }
+
     private void UpdateCache()
     {
-        CacheCount.Text = inventory is null ? "尚未匯入" : $"{inventory.RowCount:N0} 筆";
-        CacheUpdated.Text = inventory is null ? "請先選擇庫存 CSV。" : $"更新於 {inventory.ImportedAt.ToLocalTime():yyyy/MM/dd HH:mm}";
-        InventoryStatus.Text = inventory is null ? "尚無庫存快取" : "庫存快取已載入";
+        if (inventory is { } snapshot)
+        {
+            CacheCount.Text = $"{snapshot.RowCount:N0} 筆";
+            CacheUpdated.Text = $"更新於 {snapshot.ImportedAt.ToLocalTime():yyyy/MM/dd HH:mm}";
+            InventoryStatus.Text = "庫存快取已載入";
+        }
+        else
+        {
+            CacheCount.Text = inventoryReadFailed ? "讀取失敗" : "尚未匯入";
+            CacheUpdated.Text = "請先選擇庫存 CSV。";
+            InventoryStatus.Text = inventoryReadFailed ? "庫存快取讀取失敗" : "尚無庫存快取";
+        }
         StatusDot.Fill = (Brush)FindResource(inventory is null ? "WarningBrush" : "AccentBrush");
     }
 

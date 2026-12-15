@@ -3,7 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:local="clr-namespace:ErpPrintInterceptor"
-                 Title="ERP 單據攔截小幫手" Width="1030" Height="736" MinWidth="790" MinHeight="650"
+                 Title="ERP 調出單櫃位比對工具" Width="1030" Height="736" MinWidth="790" MinHeight="650"
                  WindowStartupLocation="CenterScreen" ExtendsContentIntoTitleBar="True"
                  Background="{StaticResource PageBrush}" FontFamily="{StaticResource AppFont}" FontSize="14"
                  Foreground="{StaticResource InkBrush}" Closing="OnClosing"
@@ -50,7 +50,7 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="36" />
         </Grid.RowDefinitions>
-        <ui:TitleBar Title="ERP Print Interceptor">
+        <ui:TitleBar Title="ERP Transfer Order Shelf Matcher">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon x:Name="TitleLogo" />
             </ui:TitleBar.Icon>
@@ -64,7 +64,7 @@
             </Grid.ColumnDefinitions>
             <Image x:Name="HeaderLogo" Width="50" Height="50" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Margin="15,0,10,0" VerticalAlignment="Center">
-                <TextBlock Text="ERP 單據攔截小幫手" FontSize="27" FontWeight="SemiBold" />
+                <TextBlock Text="ERP 調出單櫃位比對工具" FontSize="27" FontWeight="SemiBold" />
                 <TextBlock Text="調出單 PDF · 櫃位比對與匯出" Style="{StaticResource HintText}" Margin="0,4,0,0" />
             </StackPanel>
             <Border Grid.Column="2" CornerRadius="16" Padding="12,6" Background="White"
@@ -184,7 +184,12 @@
                                        Foreground="{StaticResource AccentBrush}" Margin="0,12,0,3" />
                             <TextBlock x:Name="CacheUpdated" Style="{StaticResource HintText}" />
                             <Separator Margin="0,16,0,13" Background="{StaticResource BorderBrush}" />
-                            <TextBlock Text="只在倉管通知櫃位異動時重新匯入。" Style="{StaticResource HintText}" />
+                            <TextBlock Text="收到倉管通知櫃位異動時，請匯入最新版 CSV。" Style="{StaticResource HintText}" />
+                            <ui:Button x:Name="ClearCacheButton" Content="清除快取" Click="OnClearCache"
+                                       Icon="{ui:SymbolIcon Delete24}" Foreground="{StaticResource WarningBrush}"
+                                       HorizontalAlignment="Left" Margin="0,12,0,0" IsEnabled="False" />
+                            <TextBlock x:Name="CacheActionStatus" Style="{StaticResource HintText}" Margin="0,8,0,0"
+                                       Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
                         </StackPanel>
                     </Border>
                 </Grid>

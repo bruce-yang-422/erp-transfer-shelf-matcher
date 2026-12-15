@@ -15,6 +15,8 @@ internal sealed class LocalStore(string root)
 {
     private const int CurrentSettingsVersion = 2;
 
+    private string InventoryPath => Path.Combine(root, "inventory.json");
+
     public AppSettings DefaultSettings { get; } = new(GetDefaultOutputFolder(), CurrentSettingsVersion);
 
     public AppSettings? LoadSettings()
@@ -45,9 +47,11 @@ internal sealed class LocalStore(string root)
         return Path.Combine(Environment.ExpandEnvironmentVariables(downloads), "ErpPrintInterceptor");
     }
 
-    public InventorySnapshot? LoadInventory() => Read<InventorySnapshot>(Path.Combine(root, "inventory.json"));
+    public InventorySnapshot? LoadInventory() => Read<InventorySnapshot>(InventoryPath);
 
-    public void SaveInventory(InventorySnapshot inventory) => Save(Path.Combine(root, "inventory.json"), inventory);
+    public void SaveInventory(InventorySnapshot inventory) => Save(InventoryPath, inventory);
+
+    public void ClearInventory() => File.Delete(LocalPaths.RequireLocal(InventoryPath));
 
     public ProcessedTransfer[] LoadToday()
     {

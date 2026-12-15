@@ -1,8 +1,15 @@
+# .NET 建置與 Visual Studio 暫存
 **/bin/
 **/obj/
 .vs/
 artifacts/
-/dist/*
-!/dist/.gitkeep
+
+# 免安裝執行檔與發行封裝
+*.exe
+/dist/
+/releases/*
+!/releases/.gitkeep
+
+# 專案根目錄的本機庫存與單據
 /*.csv
 /*.pdf
