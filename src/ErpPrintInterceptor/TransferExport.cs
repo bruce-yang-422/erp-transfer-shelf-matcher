@@ -9,23 +9,27 @@ internal enum ExportFormat { Csv, Excel }
 internal static class TransferExport
 {
     private static readonly string[] DetailHeadings = ["項次", "國際條碼", "品名規格", "調出量", "單價", "金額", "櫃位"];
+    private const int ExcelHeadingRow = 6;
+    private const int ExcelFirstDetailRow = ExcelHeadingRow + 1;
+    private const double ExcelSingleLineHeight = 20.25;
 
-    public static string Save(TransferOrder order, string folder, ExportFormat format)
+    public static string Save(TransferOrder order, AppSettings settings, ExportFormat format)
     {
-        folder = LocalPaths.RequireLocal(folder);
+        var exportedAt = DateTimeOffset.Now;
+        var stem = ExportFileNaming.CreateName(settings.FileNameTemplate, order, exportedAt, settings.ConflictMode).Stem;
+        var folder = LocalPaths.RequireLocal(settings.OutputFolder);
         Directory.CreateDirectory(folder);
         var number = string.Concat(order.Number.Select(character =>
             Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
         var extension = format == ExportFormat.Csv ? "csv" : "xlsx";
-        var path = Path.Combine(folder, $"調出單_{number}.{extension}");
-        LocalPaths.WriteAtomically(path, stream =>
+        var path = Path.Combine(folder, $"{stem}.{extension}");
+        return LocalPaths.WriteAtomically(path, stream =>
         {
             if (format == ExportFormat.Csv)
                 WriteCsv(stream, order);
             else
                 WriteExcel(stream, order, number);
-        });
-        return path;
+        }, ExportFileNaming.ConflictSuffix(settings.ConflictMode, exportedAt));
     }
 
     private static void WriteCsv(Stream output, TransferOrder order)
@@ -44,63 +48,92 @@ internal static class TransferExport
     {
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add(sheetName[..Math.Min(sheetName.Length, 31)]);
-        var report = sheet.Range("A1:B1").Merge();
-        report.FirstCell().Value = $"<< {TransferOrder.ReportCode} >>";
-        report.Style.Font.Bold = true;
-        var title = sheet.Range("C1:E1").Merge();
-        title.FirstCell().Value = "【調出單】";
-        title.Style.Font.Bold = true;
-        title.Style.Font.FontSize = 15;
-        title.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        sheet.Row(1).Height = 24;
+        sheet.Style.Font.FontName = "PMingLiU";
+        sheet.Style.Font.FontSize = 12;
+        sheet.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
 
-        sheet.Range("A2:B2").Merge().FirstCell().Value = $"調出單號  {order.Number}";
-        sheet.Range("C2:E2").Merge().FirstCell().Value = $"調入店別  {order.Store}";
-        sheet.Range("F2:G2").Merge().FirstCell().Value = $"調出日期  {order.Date}";
-        sheet.Row(2).Height = 22;
-
-        for (var index = 0; index < DetailHeadings.Length; index++)
-            sheet.Cell(3, index + 1).Value = DetailHeadings[index];
-        var header = sheet.Range("A3:G3");
-        header.Style.Fill.BackgroundColor = XLColor.FromHtml("#E6F1EF");
-        header.Style.Font.Bold = true;
-        header.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        sheet.Row(3).Height = 21;
-
-        double[] widths = [8, 22, 46, 10, 14, 14, 22];
+        double[] widths = [6.83203125, 5.83203125, 17.33203125, 57.1640625, 12.6640625, 11.5, 10.5, 9.33203125];
         for (var index = 0; index < widths.Length; index++)
             sheet.Column(index + 1).Width = widths[index];
         sheet.Column(2).Style.NumberFormat.Format = "@";
 
+        WriteExcelHeader(sheet, order);
+
         for (var index = 0; index < order.Lines.Length; index++)
         {
-            var row = index + 4;
+            var row = index + ExcelFirstDetailRow;
             var line = order.Lines[index];
+            sheet.Row(row).Height = ExcelSingleLineHeight;
             sheet.Cell(row, 1).Value = line.Item;
-            sheet.Cell(row, 2).Value = line.Barcode;
-            sheet.Cell(row, 3).Value = line.Description;
-            WriteNumber(sheet.Cell(row, 4), line.Quantity);
-            WriteNumber(sheet.Cell(row, 5), line.Price);
-            WriteNumber(sheet.Cell(row, 6), line.Amount);
-            sheet.Cell(row, 7).Value = line.LocationText;
+            sheet.Range(row, 2, row, 3).Merge().FirstCell().Value = line.Barcode;
+            sheet.Cell(row, 4).Value = OnOneLine(line.Description);
+            WriteNumber(sheet.Cell(row, 5), line.Quantity);
+            WriteNumber(sheet.Cell(row, 6), line.Price);
+            WriteNumber(sheet.Cell(row, 7), line.Amount);
+            sheet.Cell(row, 8).Value = OnOneLine(line.LocationText);
             if (line.Location is null)
-                sheet.Cell(row, 7).Style.Font.FontColor = XLColor.FromHtml("#9A3412");
+                sheet.Cell(row, 8).Style.Font.FontColor = XLColor.FromHtml("#9A3412");
         }
 
-        var lastRow = order.Lines.Length + 3;
-        var table = sheet.Range(3, 1, lastRow, 7);
+        var lastRow = order.Lines.Length + ExcelHeadingRow;
+        var table = sheet.Range(ExcelHeadingRow, 1, lastRow, 8);
         table.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
         table.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-        table.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        sheet.Range(4, 1, lastRow, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-        sheet.Range(4, 3, lastRow, 3).Style.Alignment.WrapText = true;
-        sheet.Range(4, 7, lastRow, 7).Style.Alignment.WrapText = true;
-        sheet.SheetView.FreezeRows(3);
+        var details = sheet.Range(ExcelFirstDetailRow, 1, lastRow, 8);
+        details.Style.Alignment.WrapText = false;
+        details.Style.Alignment.ShrinkToFit = true;
+        sheet.Range(ExcelFirstDetailRow, 1, lastRow, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+        sheet.Range(ExcelFirstDetailRow, 5, lastRow, 8).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+        sheet.SheetView.FreezeRows(ExcelHeadingRow);
         sheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
         sheet.PageSetup.FitToPages(1, 0);
-        sheet.PageSetup.PrintAreas.Add($"A1:G{lastRow}");
-        sheet.PageSetup.SetRowsToRepeatAtTop(1, 3);
+        sheet.PageSetup.PrintAreas.Add($"A1:H{lastRow}");
+        sheet.PageSetup.SetRowsToRepeatAtTop(1, ExcelHeadingRow);
         workbook.SaveAs(output);
+    }
+
+    private static string OnOneLine(string value) =>
+        value.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
+
+    private static void WriteExcelHeader(IXLWorksheet sheet, TransferOrder order)
+    {
+        double[] heights = [30.75, 30.75, ExcelSingleLineHeight, ExcelSingleLineHeight, ExcelSingleLineHeight, ExcelSingleLineHeight];
+        for (var index = 0; index < heights.Length; index++)
+            sheet.Row(index + 1).Height = heights[index];
+
+        var report = sheet.Range("A1:C1").Merge();
+        report.FirstCell().Value = $"<< {TransferOrder.ReportCode} >>";
+        report.Style.Font.FontName = "Times New Roman";
+        sheet.Cell("D1").Value = order.Department ?? "";
+        sheet.Cell("D2").Value = "【調出單】";
+        var titles = sheet.Range("D1:D2");
+        titles.Style.Font.FontSize = 18;
+        titles.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        sheet.Range("E1:G2").Merge();
+
+        sheet.Range("A3:B3").Merge().FirstCell().Value = "調出單號：";
+        sheet.Cell("C3").Style.NumberFormat.Format = "@";
+        sheet.Cell("C3").Value = order.Number;
+        sheet.Cell("D3").Value = $"調出日期：{order.Date}";
+        sheet.Range("E3:G3").Merge().FirstCell().Value = $"列印日期：{order.PrintDate}";
+
+        sheet.Range("A4:B4").Merge().FirstCell().Value = "調入店別：";
+        sheet.Cell("C4").Value = order.Store;
+        var printTime = sheet.Range("D4:G4").Merge();
+        printTime.FirstCell().Value = $"列印時間：{order.PrintTime}";
+        printTime.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+
+        sheet.Range("A5:C5").Merge().FirstCell().Value = "備註：";
+        sheet.Cell("D5").Value = order.Note ?? "";
+        var page = string.IsNullOrEmpty(order.PrintPage) ? "" : $"第 {order.PrintPage} 頁";
+        sheet.Range("E5:G5").Merge().FirstCell().Value = $"列印頁次：{page}";
+
+        sheet.Range("B6:C6").Merge();
+        int[] headingColumns = [1, 2, 4, 5, 6, 7, 8];
+        for (var index = 0; index < DetailHeadings.Length; index++)
+            sheet.Cell(ExcelHeadingRow, headingColumns[index]).Value = DetailHeadings[index];
+        sheet.Range("E6:H6").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+        sheet.Cell("H6").Style.Fill.BackgroundColor = XLColor.Yellow;
     }
 
     private static void WriteNumber(IXLCell cell, string value)

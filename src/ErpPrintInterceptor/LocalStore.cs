@@ -1,16 +1,49 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Win32;
 
 namespace ErpPrintInterceptor;
 
-internal sealed record AppSettings(string WatchFolder, string OutputFolder);
+internal sealed record FileNamePreset(string Name, string Template);
+
+internal sealed record AppSettings(
+    string OutputFolder, int Version = 0, string FileNameTemplate = ExportFileNaming.DefaultTemplate,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? KeepBoth = null,
+    FileConflictMode ConflictMode = FileConflictMode.Timestamp, FileNamePreset[]? MyPresets = null);
 
 internal sealed class LocalStore(string root)
 {
-    public AppSettings DefaultSettings => new(@"C:\ERP_Watch", Path.Combine(root, "Exports"));
+    private const int CurrentSettingsVersion = 2;
 
-    public AppSettings? LoadSettings() => Read<AppSettings>(Path.Combine(root, "settings.json"));
+    public AppSettings DefaultSettings { get; } = new(GetDefaultOutputFolder(), CurrentSettingsVersion);
 
-    public void SaveSettings(AppSettings settings) => Save(Path.Combine(root, "settings.json"), settings);
+    public AppSettings? LoadSettings()
+    {
+        var saved = Read<AppSettings>(Path.Combine(root, "settings.json"));
+        if (saved is { Version: 0, OutputFolder: { } folder } &&
+            folder.TrimEnd('\\', '/').Equals(Path.Combine(root, "Exports"), StringComparison.OrdinalIgnoreCase))
+        {
+            saved = saved with { OutputFolder = DefaultSettings.OutputFolder };
+        }
+        if (saved is { Version: < CurrentSettingsVersion })
+            saved = saved with { ConflictMode = saved.KeepBoth == true ? FileConflictMode.Legacy : FileConflictMode.Timestamp };
+
+        return saved;
+    }
+
+    public void SaveSettings(AppSettings settings) =>
+        Save(Path.Combine(root, "settings.json"), settings with { Version = CurrentSettingsVersion, KeepBoth = null });
+
+    private static string GetDefaultOutputFolder()
+    {
+        const string UserShellFolders = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders";
+        const string DownloadsId = "{374DE290-123F-4565-9164-39C4925E467B}";
+        var downloads = Registry.GetValue(UserShellFolders, DownloadsId, null) as string;
+        if (string.IsNullOrWhiteSpace(downloads))
+            downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+
+        return Path.Combine(Environment.ExpandEnvironmentVariables(downloads), "ErpPrintInterceptor");
+    }
 
     public InventorySnapshot? LoadInventory() => Read<InventorySnapshot>(Path.Combine(root, "inventory.json"));
 
@@ -94,10 +127,11 @@ internal static class LocalPaths
         return fullPath;
     }
 
-    public static void WriteAtomically(string path, Action<Stream> write)
+    public static string WriteAtomically(string path, Action<Stream> write, Func<int, string>? conflictSuffix = null)
     {
         path = RequireLocal(path);
-        var temporaryPath = Path.Combine(Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
+        var folder = Path.GetDirectoryName(path)!;
+        var temporaryPath = Path.Combine(folder, $".{Guid.NewGuid():N}.tmp");
         try
         {
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -105,7 +139,28 @@ internal static class LocalPaths
                 write(stream);
                 stream.Flush(flushToDisk: true);
             }
-            File.Move(temporaryPath, path, overwrite: true);
+            if (conflictSuffix is null)
+            {
+                File.Move(temporaryPath, path, overwrite: true);
+                return path;
+            }
+
+            var stem = Path.GetFileNameWithoutExtension(path);
+            var extension = Path.GetExtension(path);
+            for (var sequence = 0; sequence < int.MaxValue; sequence++)
+            {
+                var candidate = sequence == 0 ? path : Path.Combine(folder, stem + conflictSuffix(sequence) + extension);
+                try
+                {
+                    File.Move(temporaryPath, candidate);
+                    return candidate;
+                }
+                catch (IOException) when (Path.Exists(candidate))
+                {
+                    // Another export may have reserved this name before the move.
+                }
+            }
+            throw new IOException("無法分配可用的檔案名稱。");
         }
         finally
         {

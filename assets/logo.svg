@@ -1,14 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="logo-title logo-description">
   <title id="logo-title">ERP 單據攔截小幫手</title>
-  <desc id="logo-description">深青綠底上的單據、攔截框與打勾的櫃位定位標記。</desc>
+  <desc id="logo-description">ERP 字樣下方，帶條碼的 PDF 調出單透過箭頭連到雙層倉庫貨架。</desc>
   <rect x="4" y="4" width="120" height="120" rx="28" fill="#0F766E"/>
-  <path d="M24 44V32a6 6 0 0 1 6-6h12m44 0h12a6 6 0 0 1 6 6v12M24 84v12a6 6 0 0 0 6 6h12"
-        fill="none" stroke="#83CDC3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M48 29h22l17 17v40a7 7 0 0 1-7 7H48a7 7 0 0 1-7-7V36a7 7 0 0 1 7-7Z" fill="#F6FDFA"/>
-  <path d="M70 29v12a5 5 0 0 0 5 5h12Z" fill="#B0E4DA"/>
-  <path d="M52 54h24M52 65h18M52 76h10" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
-  <path d="M105 81c0 12-12 23-18 28-6-5-18-16-18-28a18 18 0 1 1 36 0Z"
-        fill="#BFF0E5" stroke="#0F766E" stroke-width="5" stroke-linejoin="round"/>
-  <path d="m81 81 4.5 4.5L93 77" fill="none" stroke="#104E49" stroke-width="3.5"
+  <g fill="none" stroke="#F6FDFA" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 35V18h12m-12 8.5h10M38 35h12"/>
+    <path d="M59 35V18h7a4.3 4.3 0 0 1 0 8.6h-7m6.5 0L72 35"/>
+    <path d="M81 35V18h7a4.6 4.6 0 0 1 0 9.2h-7"/>
+  </g>
+  <path d="M25 45h21l15 15v38a6 6 0 0 1-6 6H25a6 6 0 0 1-6-6V51a6 6 0 0 1 6-6Z" fill="#F6FDFA"/>
+  <path d="M46 45v10a5 5 0 0 0 5 5h10Z" fill="#A5DED4"/>
+  <g fill="none" stroke="#10564E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 74v-9h3.4a2.1 2.1 0 0 1 0 4.2H27"/>
+    <path d="M37 65h2a4.5 4.5 0 0 1 0 9h-2Z"/>
+    <path d="M47 74v-9h6m-6 4.3h4.5"/>
+  </g>
+  <g fill="#10564E">
+    <rect x="26" y="82" width="2" height="13"/>
+    <rect x="30" y="82" width="3.5" height="13"/>
+    <rect x="36" y="82" width="2" height="13"/>
+    <rect x="40.5" y="82" width="4" height="13"/>
+    <rect x="47" y="82" width="2" height="13"/>
+    <rect x="51" y="82" width="3" height="13"/>
+  </g>
+  <path d="M65.5 76h9m-3.5-4 4 4-4 4" fill="none" stroke="#F6FDFA" stroke-width="2.8"
         stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#F6FDFA">
+    <rect x="85.5" y="58" width="8" height="12" rx="1.5"/>
+    <rect x="96" y="58" width="8" height="12" rx="1.5"/>
+    <rect x="85.5" y="82" width="8" height="12" rx="1.5"/>
+    <rect x="96" y="82" width="8" height="12" rx="1.5"/>
+  </g>
+  <path d="M80 53v49m29-49v49M80 73h29M80 97h29" fill="none" stroke="#A5DED4"
+        stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

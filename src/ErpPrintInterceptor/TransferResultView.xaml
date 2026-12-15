@@ -1,0 +1,62 @@
+<UserControl x:Class="ErpPrintInterceptor.TransferResultView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             Focusable="True" PreviewKeyDown="OnShortcut">
+    <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="Checkmark24" FontSize="21" Foreground="{StaticResource AccentBrush}"
+                               Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="比對完成" Style="{StaticResource SectionTitle}" />
+            </StackPanel>
+
+            <Border CornerRadius="8" Background="{StaticResource PageBrush}" Padding="12" Margin="0,13,0,0">
+                <UniformGrid Rows="1">
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="調出單號" Style="{StaticResource HintText}" FontSize="12" />
+                        <TextBlock x:Name="OrderNumber" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="調入店別" Style="{StaticResource HintText}" FontSize="12" />
+                        <TextBlock x:Name="StoreName" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,10,0">
+                        <TextBlock Text="總項次" Style="{StaticResource HintText}" FontSize="12" />
+                        <TextBlock x:Name="ItemCount" FontSize="17" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="無櫃位" Style="{StaticResource HintText}" FontSize="12" />
+                        <TextBlock x:Name="MissingCount" FontSize="17" FontWeight="SemiBold" />
+                    </StackPanel>
+                </UniformGrid>
+            </Border>
+
+            <Expander x:Name="MissingDetails" Header="查看無櫃位品項" Margin="0,9,0,0" Visibility="Collapsed">
+                <ListBox x:Name="MissingItems" MaxHeight="128" Margin="0,4,0,0" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Expander>
+
+            <WrapPanel Margin="0,13,0,0">
+                <ui:Button x:Name="CsvButton" Content="下載純淨 CSV" Icon="{ui:SymbolIcon ArrowDownload24}"
+                           Click="OnCsv" ToolTip="下載純淨 CSV (C)" Margin="0,0,8,0" />
+                <ui:Button x:Name="ExcelButton" Content="下載比對 Excel" Icon="{ui:SymbolIcon ArrowDownload24}"
+                           Appearance="Primary" Click="OnExcel" ToolTip="下載比對 Excel (E)" />
+            </WrapPanel>
+
+            <TextBlock x:Name="Message" Style="{StaticResource HintText}" Margin="0,10,0,0" Visibility="Collapsed"
+                       AutomationProperties.LiveSetting="Polite" />
+            <WrapPanel x:Name="SavedActions" Margin="0,8,0,0" Visibility="Collapsed">
+                <ui:Button Content="開啟檔案" Click="OnOpenFile" Margin="0,0,8,0" />
+                <ui:Button Content="開啟資料夾" Click="OnOpenFolder" />
+            </WrapPanel>
+            <ui:Button x:Name="RetryButton" Content="重試" Click="OnRetry" Margin="0,8,0,0" Visibility="Collapsed" />
+        </StackPanel>
+    </Border>
+</UserControl>

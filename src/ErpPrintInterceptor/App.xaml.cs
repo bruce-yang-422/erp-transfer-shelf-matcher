@@ -15,7 +15,7 @@ public partial class App : Application
         instance = new Mutex(true, @"Local\ErpPrintInterceptor", out ownsInstance);
         if (!ownsInstance)
         {
-            MessageBox.Show("工具已在系統匣執行。請從系統匣開啟主視窗。", "ERP 單據攔截小幫手");
+            MessageBox.Show("工具已開啟。請從工作列切回主視窗。", "ERP 單據攔截小幫手");
             Shutdown();
             return;
         }

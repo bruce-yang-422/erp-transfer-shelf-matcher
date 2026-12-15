@@ -1,61 +1,48 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using Wpf.Ui.Controls;
 
 namespace ErpPrintInterceptor;
 
-public partial class NoticeWindow : Window
+public partial class TransferResultView : UserControl
 {
-    private readonly Func<ExportFormat, Task<string>>? export;
+    private TransferOrder? order;
     private ExportFormat lastFormat;
     private string? savedPath;
-    private bool busy;
 
-    internal NoticeWindow(ProcessedTransfer result, Func<ExportFormat, Task<string>> export)
+    public TransferResultView() => InitializeComponent();
+
+    internal Func<TransferOrder, ExportFormat, Task<string>>? SaveOrder { get; set; }
+    internal bool IsExporting { get; private set; }
+    internal event Action? ExportStateChanged;
+
+    internal void ClearResult()
     {
-        this.export = export;
-        InitializeComponent();
-        Title = "攔截完成";
-        SourceName.Text = result.SourceName;
-        OrderNumber.Text = result.Order.Number;
-        StoreName.Text = result.Order.Store;
+        order = null;
+        Visibility = Visibility.Collapsed;
+    }
+
+    internal void ShowResult(ProcessedTransfer result)
+    {
+        order = result.Order;
+        OrderNumber.Text = order.Number;
+        StoreName.Text = order.Store;
         ItemCount.Text = $"{result.LineCount} 項";
         MissingCount.Text = $"{result.MissingCount} 筆";
         var hasMissing = result.MissingCount > 0;
         MissingCount.Foreground = (Brush)FindResource(hasMissing ? "WarningBrush" : "AccentBrush");
-        if (hasMissing)
-        {
-            MissingDetails.Visibility = Visibility.Visible;
-            MissingItems.ItemsSource = result.Order.Lines.Where(line => line.Location is null)
-                .Select(line => $"{line.Item}. {line.Description}　{line.Barcode}").ToArray();
-        }
-    }
-
-    internal NoticeWindow(string source, string message)
-    {
-        InitializeComponent();
-        Title = "需要確認";
-        NoticeTitle.Text = Title;
-        NoticeIcon.Symbol = SymbolRegular.Warning24;
-        NoticeIcon.Foreground = (Brush)FindResource("WarningBrush");
-        NoticeIconBackground.Background = new SolidColorBrush(Color.FromRgb(254, 240, 225));
-        SourceName.Text = source;
-        Message.Text = message;
-        Message.Visibility = Visibility.Visible;
-        ResultPanel.Visibility = Visibility.Collapsed;
-        OkayButton.Visibility = Visibility.Visible;
-    }
-
-    internal double StackHeight { get; private set; }
-
-    internal void MeasureForStack()
-    {
-        var content = (FrameworkElement)Content;
-        content.Measure(new Size(Width, MaxHeight));
-        StackHeight = Math.Min(MaxHeight, content.DesiredSize.Height);
+        MissingDetails.IsExpanded = false;
+        MissingDetails.Visibility = hasMissing ? Visibility.Visible : Visibility.Collapsed;
+        MissingItems.ItemsSource = order.Lines.Where(line => line.Location is null)
+            .Select(line => $"{line.Item}. {line.Description}　{line.Barcode}").ToArray();
+        savedPath = null;
+        Message.Visibility = Visibility.Collapsed;
+        SavedActions.Visibility = Visibility.Collapsed;
+        RetryButton.Visibility = Visibility.Collapsed;
+        Visibility = Visibility.Visible;
     }
 
     private async void OnCsv(object sender, RoutedEventArgs args) => await SaveAsync(ExportFormat.Csv);
@@ -64,12 +51,10 @@ public partial class NoticeWindow : Window
 
     private async Task SaveAsync(ExportFormat format)
     {
-        if (export is null || busy)
+        if (SaveOrder is not { } save || order is not { } current || IsExporting)
             return;
 
-        busy = true;
-        CsvButton.IsEnabled = false;
-        ExcelButton.IsEnabled = false;
+        SetExporting(true);
         lastFormat = format;
         Message.Visibility = Visibility.Visible;
         SavedActions.Visibility = Visibility.Collapsed;
@@ -78,14 +63,20 @@ public partial class NoticeWindow : Window
         Message.Text = "正在儲存…";
         try
         {
-            savedPath = await export(format);
+            savedPath = await save(current, format);
             Message.Text = $"已儲存 {Path.GetFileName(savedPath)}";
             Message.Foreground = (Brush)FindResource("AccentBrush");
             SavedActions.Visibility = Visibility.Visible;
         }
+        catch (InvalidDataException error)
+        {
+            Message.Text = $"{error.Message} 請在「輸出設定」調整檔名範本。";
+            Message.Foreground = (Brush)FindResource("WarningBrush");
+            RetryButton.Visibility = Visibility.Visible;
+        }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            Message.Text = "無法儲存檔案。請關閉 Excel 中的同名檔，或在「監看設定」選擇有寫入權限的輸出資料夾。";
+            Message.Text = "無法儲存檔案。請關閉已開啟的同名檔，或在「輸出設定」選擇可寫入的資料夾。";
             Message.Foreground = (Brush)FindResource("WarningBrush");
             RetryButton.Visibility = Visibility.Visible;
         }
@@ -97,20 +88,26 @@ public partial class NoticeWindow : Window
         }
         finally
         {
-            busy = false;
-            CsvButton.IsEnabled = true;
-            ExcelButton.IsEnabled = true;
+            SetExporting(false);
         }
+    }
+
+    private void SetExporting(bool exporting)
+    {
+        IsExporting = exporting;
+        CsvButton.IsEnabled = !exporting;
+        ExcelButton.IsEnabled = !exporting;
+        ExportStateChanged?.Invoke();
     }
 
     private void OnOpenFile(object sender, RoutedEventArgs args) => OpenLocal(savedPath);
     private void OnOpenFolder(object sender, RoutedEventArgs args) => OpenLocal(Path.GetDirectoryName(savedPath));
-    private void OnClose(object sender, RoutedEventArgs args) => Close();
 
     private void OpenLocal(string? path)
     {
         if (path is null)
             return;
+
         try
         {
             using var process = Process.Start(new ProcessStartInfo(LocalPaths.RequireLocal(path)) { UseShellExecute = true });
@@ -124,12 +121,7 @@ public partial class NoticeWindow : Window
 
     private async void OnShortcut(object sender, KeyEventArgs args)
     {
-        if (args.Key == Key.Escape)
-        {
-            args.Handled = true;
-            Close();
-        }
-        else if (export is not null && Keyboard.Modifiers == ModifierKeys.None && args.Key is Key.C or Key.E)
+        if (Keyboard.Modifiers == ModifierKeys.None && args.Key is Key.C or Key.E)
         {
             args.Handled = true;
             await SaveAsync(args.Key == Key.C ? ExportFormat.Csv : ExportFormat.Excel);

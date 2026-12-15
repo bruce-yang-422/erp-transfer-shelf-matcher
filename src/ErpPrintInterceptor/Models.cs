@@ -24,6 +24,12 @@ internal sealed record TransferOrder(string Number, string Store, string Date, T
 {
     public const string ReportCode = "ITR82A";
 
+    public string? Department { get; init; }
+    public string? PrintDate { get; init; }
+    public string? PrintTime { get; init; }
+    public string? Note { get; init; }
+    public string? PrintPage { get; init; }
+
     public TransferOrder Match(InventorySnapshot inventory) => this with
     {
         Lines = Lines.Select(line =>

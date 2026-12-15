@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using UglyToad.PdfPig;
@@ -7,6 +8,8 @@ namespace ErpPrintInterceptor;
 
 internal static partial class TransferPdf
 {
+    private const string DateToken = @"([0-9]{2,4} *(?:[.／/\-年]) *[0-9]{1,2} *(?:[.／/\-月]) *[0-9]{1,2}日?)";
+
     private static readonly string[][] HeadingLabels =
     [
         ["項次", "序號"], ["國際條碼", "條碼"], ["品名規格", "品名／規格", "品名/規格", "品名", "商品名稱"],
@@ -19,6 +22,7 @@ internal static partial class TransferPdf
         var details = new List<TransferLine>();
         var metadata = new List<string>();
         Columns? layout = null;
+        string? department = null;
         var hasReportCode = false;
         var hasTable = false;
 
@@ -32,7 +36,9 @@ internal static partial class TransferPdf
             {
                 hasTable = true;
                 layout = header.Value.Layout;
-                metadata.AddRange(lines.Take(firstDataLine).Select(line => ReadText(line, separateFields: true)));
+                var headerLines = lines.Take(firstDataLine).ToArray();
+                department ??= FindDepartment(headerLines);
+                metadata.AddRange(headerLines.Select(line => ReadText(line, separateFields: true)));
             }
             if (layout is null)
                 continue;
@@ -76,12 +82,46 @@ internal static partial class TransferPdf
         var documentHeader = SpacedChinese().Replace(string.Join('\n', metadata), "");
         var number = OrderNumber().Match(documentHeader).Groups[1].Value;
         var store = StoreName().Match(documentHeader).Groups[1].Value.Trim();
-        var date = DateValue().Match(documentHeader).Groups[1].Value;
+        var date = OrderDate().Match(documentHeader).Groups[1].Value;
+        if (date.Length == 0)
+            date = UnqualifiedDate().Match(documentHeader).Groups[1].Value;
         if (number.Length == 0 || store.Length == 0 || date.Length == 0)
             throw new InvalidDataException("無法辨識調出單的單號、店別或日期，請確認原單含完整表頭。");
 
-        return new TransferOrder(number, store, string.Concat(date.Where(character => !char.IsWhiteSpace(character))),
-                                 details.ToArray());
+        var rawPrintTime = WithoutSpaces(PrintTimeValue().Match(documentHeader).Groups[1].Value).Replace('：', ':');
+        var printTime = TimeOnly.TryParseExact(rawPrintTime, ["H:mm:ss", "HH:mm:ss"],
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedTime)
+            ? parsedTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture)
+            : null;
+        return new TransferOrder(number, store, WithoutSpaces(date), details.ToArray())
+        {
+            Department = department,
+            PrintDate = WithoutSpaces(PrintDateValue().Match(documentHeader).Groups[1].Value),
+            PrintTime = printTime,
+            Note = NoteValue().Match(documentHeader).Groups[1].Value.Trim(),
+            PrintPage = PrintPageValue().Match(documentHeader).Groups[1].Value
+        };
+    }
+
+    private static string? FindDepartment(Glyph[][] headerLines)
+    {
+        for (var index = 1; index < headerLines.Length; index++)
+        {
+            var title = headerLines[index];
+            if (Tight(title).Trim('【', '】', '[', ']') != "調出單")
+                continue;
+
+            var previousLine = headerLines[index - 1];
+            if (previousLine[0].Baseline - title[0].Baseline > 45)
+                continue;
+
+            // The department is above the title. The report code is at the far left on the same line.
+            var department = ReadText(previousLine.Where(glyph =>
+                glyph.Left >= title[0].Left - 24 && glyph.Right <= title[^1].Right + 24)).Trim();
+            if (department.Length != 0)
+                return department;
+        }
+        return null;
     }
 
     private static List<Glyph[]> GetLines(IReadOnlyList<Letter> letters)
@@ -242,6 +282,8 @@ internal static partial class TransferPdf
 
     private static string Tight(IEnumerable<Glyph> glyphs) => string.Concat(glyphs.Select(glyph => glyph.Text));
 
+    private static string WithoutSpaces(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
+
     private readonly record struct Glyph(string Text, double Left, double Right, double Baseline)
     {
         public double Width => Right - Left;
@@ -259,11 +301,26 @@ internal static partial class TransferPdf
     [GeneratedRegex(@"(?:調出單號|調撥單號|調出單據號碼|單據號碼|單號)[：:\t ]*([A-Z0-9][A-Z0-9-]{3,})", RegexOptions.IgnoreCase)]
     private static partial Regex OrderNumber();
 
-    [GeneratedRegex(@"(?:調入店別|調入分店|調入門市|調入店家|調入店|店別)[：:\t ]*([^\r\n\t]+?)(?=\s*(?:調出日期|調撥日期|調出單號|調撥單號|調出店|出貨店|列印日期|店別)\s*[：:]|\t|\r?$)", RegexOptions.Multiline)]
+    [GeneratedRegex(@"(?:調入店別|調入分店|調入門市|調入店家|調入店|店別)[：:\t ]*([^\r\n\t]+?)(?=\s*(?:調出日期|調撥日期|調出單號|調撥單號|調出店|出貨店|列印日期|列印時間|店別)\s*[：:]|\t|\r?$)", RegexOptions.Multiline)]
     private static partial Regex StoreName();
 
-    [GeneratedRegex(@"(?:調出日期|調撥日期|單據日期|(?<!列印)日期)[：:\t ]*([0-9]{2,4} *(?:[.／/\-年]) *[0-9]{1,2} *(?:[.／/\-月]) *[0-9]{1,2}日?)")]
-    private static partial Regex DateValue();
+    [GeneratedRegex(@"(?:調出日期|調撥日期|單據日期)[：:\t ]*" + DateToken)]
+    private static partial Regex OrderDate();
+
+    [GeneratedRegex(@"(?<![\u3400-\u9fff])日期[：:\t ]*" + DateToken)]
+    private static partial Regex UnqualifiedDate();
+
+    [GeneratedRegex(@"列印日期[：:\t ]*" + DateToken)]
+    private static partial Regex PrintDateValue();
+
+    [GeneratedRegex(@"列印時間[：:\t ]*([0-9]{1,2}[\t ]*[:：][\t ]*[0-9]{2}[\t ]*[:：][\t ]*[0-9]{2})")]
+    private static partial Regex PrintTimeValue();
+
+    [GeneratedRegex(@"備[\t ]*註[\t ]*[：:][\t ]*([^\r\n\t]*?)(?=[\t ]*列印頁次[\t ]*[：:]|\t|\r?$)", RegexOptions.Multiline)]
+    private static partial Regex NoteValue();
+
+    [GeneratedRegex(@"列印頁次[：:\t ]*第[\t ]*([0-9]+)[\t ]*頁")]
+    private static partial Regex PrintPageValue();
 
     [GeneratedRegex(@"^[0-9]{1,5}$")]
     private static partial Regex ItemNumber();
